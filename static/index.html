@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse – Network help for small businesses</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23ff4500'/><path d='M12 52h18l10-26 16 50 10-24h22' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#dae0e6; --paper:#ffffff; --panel:#ffffff; --panel2:#f6f7f8; --line:#edeff1; --line2:#ccc;
+  --text:#1a1a1b; --mute:#787c7e; --cyan:#0079d3; --purple:#ff4500; --pink:#ea0027;
+  --ok:#46d160; --warn:#ffb000; --fail:#ea0027;
+  --serif:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --mono:"Cascadia Code",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"IBM Plex Sans","Segoe UI",Arial,system-ui,-apple-system,Roboto,sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden;line-height:1.45}
+
+/* header */
+header{display:flex;align-items:center;gap:16px;padding:8px 24px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:10}
+.logo{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--purple);color:#fff}
+.brand h1{margin:0;font:700 20px var(--serif);color:var(--text);letter-spacing:-.01em}
+.brand span{color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:4px;margin-left:28px}
+.tab{background:none;border:1px solid transparent;border-radius:999px;color:var(--text);padding:7px 16px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:none}
+.tab:hover{background:var(--panel2);color:var(--text)}
+.tab.active{color:#fff;background:var(--text);border-color:var(--text)}
+.chip{margin-left:auto;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);background:var(--panel2)}
+
+/* layout */
+.view{display:none;padding:22px 28px;max-width:1600px;margin:auto;gap:18px}
+.view.active{display:grid}
+#live{grid-template-columns:1fr 340px}
+#lab{grid-template-columns:270px 1fr 380px;align-items:start}
+@media(max-width:1250px){#lab{grid-template-columns:1fr}#live{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line2);border-radius:4px;padding:0 16px 16px;overflow:hidden}
+.panel h2{font:700 12px var(--serif);text-transform:uppercase;letter-spacing:.06em;color:#fff;background:var(--cyan);margin:0 -16px 14px;padding:12px 16px}
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+button{font-family:inherit;background:var(--cyan);color:#fff;border:1px solid var(--cyan);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
+button:hover{background:#1484d6}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--cyan);border:1px solid var(--cyan)}
+button.ghost:hover{background:#eef6fd}
+button.ghost.on{border-color:var(--purple);color:#fff;background:var(--purple)}
+button.fix{background:var(--purple);border-color:var(--purple);width:100%;margin-top:12px;font-size:15px}
+button.fix:hover{background:#ff5414}
+select,input{font-family:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:4px;padding:8px 12px;font-size:14px}
+input:focus,select:focus{outline:2px solid rgba(0,121,211,.2);border-color:var(--cyan)}
+
+/* status */
+.badge{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px}
+.b-ok{background:#46d160;color:#fff} .b-warn{background:#ffb000;color:#1a1a1b} .b-fail{background:#ea0027;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.check{border:1px solid var(--line2);border-left:4px solid var(--line2);border-radius:4px;padding:12px 14px;background:var(--panel2)}
+.check.ok{border-left-color:var(--ok)} .check.warn{border-left-color:var(--warn)} .check.fail{border-left-color:var(--fail)}
+.check b{display:block;margin-bottom:3px} .check small{color:var(--mute)}
+.meta{color:var(--mute);font-size:13px;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.overall{display:flex;align-items:center;gap:12px;margin:18px 0}
+.sim{font-size:12.5px;color:#1a1a1b;background:#ffb000;padding:4px 10px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600}
+td{font-size:12.5px}
+tr.click{cursor:pointer} tr.click:hover{background:var(--panel2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.empty{color:var(--mute);padding:34px;text-align:center}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line2);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* answers */
+.answer{line-height:1.6;font-size:14.5px}
+.answer b{color:var(--text);font-family:var(--serif);font-size:15px;display:inline-block;margin-top:6px}
+.answer code{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);padding:0 5px;border-radius:4px;font-size:13px}
+.answer ol{padding-left:22px;margin:6px 0}
+.tools{margin-top:14px;font-size:13px;color:var(--mute)}
+.tools details{border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:6px 0;background:var(--panel2)}
+.tools summary{cursor:pointer;font-family:var(--mono);font-size:12px}
+.tools pre{white-space:pre-wrap;font:11.5px var(--mono);color:var(--text)}
+.ask{display:flex;gap:8px;margin-top:14px} .ask input{flex:1}
+
+/* ---------- simulation lab ---------- */
+.scen{display:flex;gap:11px;align-items:flex-start;padding:10px 11px;border:1px solid var(--line2);border-radius:4px;background:var(--panel);cursor:pointer;margin-bottom:8px;transition:background .15s}
+.scen:hover{border-color:#898989}
+.scen.sel{border-color:var(--purple);background:#fff4ef;box-shadow:inset 3px 0 0 var(--purple)}
+.scen .ic{font-size:22px;width:34px;text-align:center}
+.scen b{font-size:13.5px;display:block}
+.scen small{color:var(--mute);font-size:12px;display:block;margin-top:2px;line-height:1.35}
+.scen.mys{border-style:dashed}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:10px 4px}
+.stat b{display:block;font:700 22px var(--serif);color:var(--purple)}
+.stat span{font-size:11.5px;color:var(--mute)}
+
+.story{display:flex;gap:16px;align-items:center;padding:14px 16px;border-radius:4px;margin:16px 0 14px;background:#fff;border:1px solid var(--line2)}
+.story .big{font-size:36px}
+.story .who{font-size:12px;font-weight:400;color:var(--mute)}
+.story q{display:block;font:600 18px/1.4 var(--serif);margin-top:3px;color:var(--text)}
+.story q::before{content:"“"} .story q::after{content:"”"}
+.statusbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.timer{color:var(--text);font:600 14px var(--mono)}
+
+#map{width:100%;height:auto;display:block;border-radius:4px;background:#f6f7f8;border:1px solid var(--line2)}
+.link{stroke:#c1c7cd;stroke-width:2;transition:stroke .4s}
+.link.dead{stroke:var(--fail);stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+.link.slow{stroke:#ffb000} .link.sus{stroke:var(--pink);stroke-dasharray:3 5}
+.link.trace{stroke:var(--purple);stroke-width:3.5}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.node{cursor:default}
+.node .core{fill:#fff;stroke:#a8aeb3;stroke-width:2;transition:all .3s}
+.node .ring{fill:none;stroke:transparent;stroke-width:3}
+.node .ico{font-size:24px;text-anchor:middle;dominant-baseline:central}
+.node .lbl{fill:var(--text);font-size:12.5px;font-weight:600;text-anchor:middle}
+.node .ip{fill:var(--mute);font:10.5px var(--mono);text-anchor:middle}
+.node.ok .core{stroke:var(--ok);stroke-width:3;fill:#eefbf0}
+.node.warn .core{stroke:var(--warn);stroke-width:3;fill:#fff8e6}
+.node.fail .core{stroke:var(--fail);stroke-width:3;fill:#fde8eb}
+.node.testing .ring{stroke:var(--purple);animation:pulse 1s ease-out infinite;transform-origin:center;transform-box:fill-box}
+.node.root .ring{stroke:var(--fail);stroke-width:3;animation:pulse 1.3s ease-out infinite;transform-origin:center;transform-box:fill-box}
+.node .rootlbl{display:none;fill:var(--fail);font-size:11.5px;font-weight:700;text-anchor:middle}
+.node.root .rootlbl{display:block}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.node .badge{display:none} .node.ok .badge,.node.warn .badge,.node.fail .badge{display:block}
+.node .badge circle{stroke:#fff;stroke-width:2}
+.node.ok .badge circle{fill:var(--ok)} .node.warn .badge circle{fill:var(--warn)} .node.fail .badge circle{fill:var(--fail)}
+.node .badge text{fill:#fff;font:700 12px sans-serif;text-anchor:middle;dominant-baseline:central}
+.breaking .node.breakable{cursor:pointer}
+.breaking .node.breakable .core{stroke:var(--pink);stroke-dasharray:5 4}
+.breaking .node.breakable:hover .core{fill:#fff4ef}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+.console{background:#fff;border:1px solid var(--line2);border-radius:4px;padding:12px 14px;height:calc(100vh - 190px);min-height:420px;overflow-y:auto;font:12.5px/1.6 var(--mono);
+  line-height:20px}
+.console .l{white-space:pre-wrap;animation:fadein .3s}
+.console .cmd{color:var(--cyan);font-weight:600} .console .thought{color:var(--purple);font-style:italic}
+.console .ok{color:var(--ok)} .console .warn{color:#b37a00} .console .fail{color:var(--fail)} .console .sys{color:var(--mute)}
+.console .win{color:var(--ok);font-weight:700}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.cursor::after{content:"▍";color:var(--cyan);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.resolved{margin-top:12px;text-align:center;font-weight:700;color:#fff;padding:10px;border-radius:999px;background:var(--ok)}
+.diagbox{margin-top:16px;padding:16px;border-radius:4px;border:1px solid var(--line2);border-left:4px solid var(--purple);background:#fff;animation:fadein .4s}
+.diagbox .answer{columns:2 320px;column-gap:28px}
+.diagbox .answer div,.diagbox .answer ol{break-inside:avoid}
+.hint{font-size:12.5px;color:var(--mute);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg></div>
+  <div class="brand"><h1>NetPulse</h1><span>Network help for small businesses without an IT person</span></div>
+  <nav class="tabs">
+    <button class="tab active" data-view="lab">Practice Scenarios</button>
+    <button class="tab" data-view="live">Check My Network</button>
+  </nav>
+  <div class="chip" id="engineChip">Ready</div>
+</header>
+
+<!-- ================= SIMULATION LAB ================= -->
+<main class="view active" id="lab">
+  <aside class="stack">
+    <div class="panel">
+      <h2>Pick a problem</h2>
+      <div id="scenarios"></div>
+      <div class="scen mys" data-id="mystery"><div class="ic">🎲</div><div><b>Surprise me</b><small>A random problem. Even you won't know what broke.</small></div></div>
+      <button class="ghost" id="breakBtn" style="width:100%;margin-top:4px">✋ Let someone break it</button>
+      <div class="hint" id="breakHint" style="display:none">Have someone click any outlined part of the network to break it, then press <b>Start troubleshooting</b>.</div>
+    </div>
+    <div class="panel">
+      <h2>Track record</h2>
+      <div class="stats">
+        <div class="stat"><b id="stRuns">0</b><span>runs</span></div>
+        <div class="stat"><b id="stFound">–</b><span>problems found</span></div>
+        <div class="stat"><b id="stCalls">–</b><span>avg checks</span></div>
+      </div>
+      <table style="margin-top:12px"><tbody id="simHistory"></tbody></table>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <div class="story" id="story">
+      <div class="big" id="storyIcon">☕</div>
+      <div><div class="who" id="storyWho">Pick a problem</div><q id="storyText">Pick a business on the left, then press Start troubleshooting.</q></div>
+    </div>
+    <div class="statusbar">
+      <span id="simStatus">Waiting to start</span>
+      <div class="row"><span class="timer" id="timer">00.0s</span><button id="runBtn">Start troubleshooting</button></div>
+    </div>
+    <svg id="map" viewBox="0 0 920 505">
+      <g id="links"></g><g id="packets"></g><g id="probe"></g><g id="nodes"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>working</span>
+      <span><i style="background:var(--warn)"></i>struggling</span>
+      <span><i style="background:var(--fail)"></i>broken</span>
+      <span><i style="background:var(--purple)"></i>being checked</span>
+      <span><i style="background:var(--cyan)"></i>traffic</span>
+    </div>
+    <div id="diagPanel" class="diagbox" style="display:none">
+      <h2 style="background:none;color:var(--text);margin:0 0 10px;padding:0;font-size:13px">What we found</h2>
+      <div class="answer" id="diag"></div>
+      <div class="row" style="margin-top:12px"><button class="fix" id="fixBtn" style="width:auto;margin:0">Apply the fix</button>
+      <div class="resolved" id="resolved" style="display:none;margin:0;flex:1"></div></div>
+    </div>
+  </section>
+
+  <aside class="stack">
+    <div class="panel">
+      <h2>Troubleshooting notes</h2>
+      <div class="console" id="console"><div class="l sys">Pick a problem and press Start troubleshooting.</div><div class="l cursor"></div></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ================= LIVE SCAN ================= -->
+<main class="view" id="live">
+  <section class="stack">
+    <div class="panel">
+      <h2>Check the network this computer is on</h2>
+      <div class="row">
+        <button id="scanBtn">Run a check</button>
+        <span style="color:var(--mute);font-size:13px">Demo mode</span>
+        <select id="fault"></select>
+      </div>
+      <div id="result"><div class="empty">Press <b>Run a check</b> to look at the network this computer is on.</div></div>
+    </div>
+    <div class="panel" id="agentPanel" style="display:none">
+      <h2>What NetPulse thinks</h2>
+      <div id="answer" class="answer"></div>
+      <div id="tools" class="tools"></div>
+      <div class="ask">
+        <input id="question" placeholder="Ask about this network, e.g. 'Why is email not working?'">
+        <button class="ghost" id="askBtn">Ask</button>
+      </div>
+    </div>
+  </section>
+  <aside class="stack">
+    <div class="panel"><h2>This Computer</h2><div id="local" class="meta" style="margin:0;line-height:1.7">Run a scan to see details.</div></div>
+    <div class="panel"><h2>Devices on Network</h2><div id="devices" class="meta" style="margin:0">—</div></div>
+    <div class="panel"><h2>Scan History</h2><table><tbody id="history"></tbody></table></div>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const colorOf = s => s === "ok" ? "var(--ok)" : s === "warn" ? "var(--warn)" : "var(--fail)";
+const labelOf = s => s === "ok" ? "Healthy" : s === "warn" ? "Needs attention" : "Problem found";
+
+function md(text) {
+  let h = esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/(^|\s)_(.+?)_(\s|$)/g, "$1<i>$2</i>$3");
+  let out = "", inList = false;
+  for (const l of h.split("\n")) {
+    const m = l.match(/^\s*\d+\.\s+(.*)/);
+    if (m) { if (!inList) { out += "<ol>"; inList = true; } out += `<li>${m[1]}</li>`; continue; }
+    if (inList) { out += "</ol>"; inList = false; }
+    out += l.trim() ? `<div>${l}</div>` : "<div style='height:6px'></div>";
+  }
+  return out + (inList ? "</ol>" : "");
+}
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === t.dataset.view));
+});
+
+/* ======================= NETWORK MAP ======================= */
+const NODES = {
+  dns:{x:140,y:70,ico:"📖",name:"DNS Server",ip:"75.75.75.75"},
+  internet:{x:460,y:70,ico:"🌐",name:"Internet",ip:"8.8.8.8"},
+  m365:{x:680,y:70,ico:"✉️",name:"Microsoft 365",ip:"smtp.office365.com"},
+  payments:{x:840,y:70,ico:"💳",name:"Card Processor",ip:"api.cardprocessor.net"},
+  isp:{x:460,y:195,ico:"📡",name:"ISP Modem",ip:"192.168.100.1"},
+  router:{x:460,y:310,ico:"🛡️",name:"Router / Firewall",ip:"192.168.1.1"},
+  pc:{x:90,y:420,ico:"🖥️",name:"Office PC",ip:"192.168.1.10"},
+  laptop:{x:240,y:420,ico:"💻",name:"Owner Laptop",ip:"192.168.1.23"},
+  pos:{x:390,y:420,ico:"🧾",name:"Card Reader",ip:"192.168.1.20"},
+  printer:{x:540,y:420,ico:"🖨️",name:"Printer",ip:"192.168.1.30"},
+  phone:{x:690,y:420,ico:"📱",name:"Staff Phone",ip:"192.168.1.41"},
+  rogue:{x:840,y:420,ico:"❓",name:"Unknown Device",ip:"192.168.1.66"},
+};
+const LINKS = [["dns","internet"],["m365","internet"],["payments","internet"],["internet","isp"],["isp","router"],
+  ["router","pc"],["router","laptop"],["router","pos"],["router","printer"],["router","phone"],["router","rogue"]];
+const FAULT_LINKS = {
+  dns:{"dns-internet":"dead"}, isp:{"internet-isp":"dead"}, router:{"isp-router":"dead"},
+  smtp:{"m365-internet":"dead"}, bandwidth:{"isp-router":"slow","internet-isp":"slow","router-pc":"heavy"},
+  rogue:{"router-rogue":"sus"},
+};
+const key = (a,b) => `${a}-${b}`;
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs={}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+let linkState = {}, packets = [], showRogue = false, breakMode = false, breakable = {};
+function drawMap() {
+  const gl = $("links"), gn = $("nodes");
+  gl.innerHTML = ""; gn.innerHTML = "";
+  for (const [a,b] of LINKS) {
+    const A = NODES[a], B = NODES[b];
+    el("line", {x1:A.x, y1:A.y, x2:B.x, y2:B.y, class:"link", id:"l-"+key(a,b)}, gl);
+  }
+  for (const [id,n] of Object.entries(NODES)) {
+    const g = el("g", {class:"node", id:"n-"+id, transform:`translate(${n.x},${n.y})`}, gn);
+    el("circle", {r:34, class:"ring"}, g);
+    el("circle", {r:29, class:"core"}, g);
+    el("text", {class:"ico"}, g).textContent = n.ico;
+    el("text", {class:"lbl", y:48}, g).textContent = n.name;
+    el("text", {class:"ip", y:62}, g).textContent = n.ip;
+    el("text", {class:"rootlbl", y:-44}, g).textContent = "Root cause";
+    const bd = el("g", {class:"badge", transform:"translate(22,-22)"}, g);
+    el("circle", {r:10}, bd); el("text", {}, bd);
+    g.onclick = () => onNodeClick(id);
+  }
+  applyVisibility();
+}
+function applyVisibility() {
+  $("n-rogue").style.display = showRogue ? "" : "none";
+  $("l-router-rogue").style.display = showRogue ? "" : "none";
+  for (const id of Object.keys(NODES)) $("n-"+id).classList.toggle("breakable", !!breakable[id] && (id !== "rogue" || showRogue || breakMode));
+  if (breakMode) { $("n-rogue").style.display = ""; $("l-router-rogue").style.display = ""; }
+}
+function setFaultVisual(fault) {
+  linkState = {}; const fl = FAULT_LINKS[fault] || {};
+  for (const [a,b] of LINKS) linkState[key(a,b)] = fl[key(a,b)] || "ok";
+  for (const [k,s] of Object.entries(linkState)) {
+    const l = $("l-"+k); l.classList.remove("dead","slow","sus");
+    if (s === "dead") l.classList.add("dead"); if (s === "slow" || s === "heavy") l.classList.add("slow"); if (s === "sus") l.classList.add("sus");
+  }
+  showRogue = fault === "rogue"; applyVisibility();
+}
+function resetNodes() {
+  document.querySelectorAll(".node").forEach(n => n.classList.remove("ok","warn","fail","testing","root"));
+  document.querySelectorAll(".link.trace").forEach(l => l.classList.remove("trace"));
+}
+function markNode(id, status) {
+  const n = $("n-"+id); if (!n) return;
+  n.classList.remove("ok","warn","fail","testing"); n.classList.add(status);
+  n.querySelector(".badge text").textContent = status === "ok" ? "✓" : status === "warn" ? "!" : "✕";
+}
+
+/* packets: ambient traffic on every working link */
+const PCOLOR = {ok:"#0079d3", slow:"#ffb000", heavy:"#ff4500", sus:"#ea0027"};
+function tick() {
+  const gp = $("packets");
+  for (const [a,b] of LINKS) {
+    const k = key(a,b), s = linkState[k] || "ok";
+    if (s === "dead" || (b === "rogue" && !showRogue)) continue;
+    const rate = s === "heavy" ? 0.09 : s === "slow" ? 0.015 : 0.022;
+    if (Math.random() < rate && packets.length < 90) {
+      const c = el("circle", {r: s === "heavy" ? 3.2 : 2.6, fill: PCOLOR[s] || PCOLOR.ok, opacity:.9}, gp);
+      
+      packets.push({c, a, b, t:0, dir: Math.random() < .5, v: s === "slow" ? .004 : s === "heavy" ? .009 : .011 + Math.random()*.006});
+    }
+  }
+  packets = packets.filter(p => {
+    const s = linkState[key(p.a,p.b)] || "ok";
+    p.t += p.v;
+    if (p.t >= 1 || s === "dead") { p.c.remove(); return false; }
+    const A = NODES[p.dir ? p.a : p.b], B = NODES[p.dir ? p.b : p.a];
+    p.c.setAttribute("cx", A.x + (B.x - A.x) * p.t); p.c.setAttribute("cy", A.y + (B.y - A.y) * p.t);
+    return true;
+  });
+  requestAnimationFrame(tick);
+}
+
+/* agent probe: purple pulse from the laptop (where NetPulse runs) to the node under test */
+function pathTo(target) {
+  const adj = {}; for (const [a,b] of LINKS) { (adj[a] ??= []).push(b); (adj[b] ??= []).push(a); }
+  const prev = {laptop:null}, q = ["laptop"];
+  while (q.length) { const u = q.shift(); if (u === target) break; for (const v of adj[u] || []) if (!(v in prev)) { prev[v] = u; q.push(v); } }
+  const path = []; for (let u = target; u != null; u = prev[u]) path.unshift(u);
+  return path[0] === "laptop" ? path : ["laptop"];
+}
+function linkBetween(a,b) { return $("l-"+key(a,b)) || $("l-"+key(b,a)); }
+async function probe(target, status) {
+  const path = pathTo(target); const gp = $("probe");
+  path.slice(1).forEach((n,i) => linkBetween(path[i], n)?.classList.add("trace"));
+  $("n-"+target)?.classList.add("testing");
+  // stop the probe at the first dead link if the test failed
+  let stopAt = path.length - 1;
+  if (status === "fail") for (let i = 1; i < path.length; i++) if (linkState[key(path[i-1],path[i])] === "dead" || linkState[key(path[i],path[i-1])] === "dead") { stopAt = i - 1 + 0.5; break; }
+  const dot = el("circle", {r:6, fill:"#ff4500", stroke:"#fff", "stroke-width":2}, gp);
+  const dur = 750, t0 = performance.now();
+  await new Promise(res => {
+    (function step(now) {
+      const f = Math.max(0, Math.min(1, (now - t0) / dur)) * stopAt;
+      const i = Math.max(0, Math.min(Math.floor(f), path.length - 2)), r = f - i;
+      const A = NODES[path[i]], B = NODES[path[Math.min(i+1, path.length-1)]];
+      if (path.length > 1) { dot.setAttribute("cx", A.x + (B.x - A.x) * r); dot.setAttribute("cy", A.y + (B.y - A.y) * r); }
+      else { dot.setAttribute("cx", A.x); dot.setAttribute("cy", A.y); }
+      (now - t0 < dur) ? requestAnimationFrame(step) : res();
+    })(t0);
+  });
+  dot.setAttribute("fill", colorOf(status));
+  await sleep(250); dot.remove();
+  path.slice(1).forEach((n,i) => linkBetween(path[i], n)?.classList.remove("trace"));
+}
+
+/* ======================= SIMULATION FLOW ======================= */
+let scenarios = [], selected = "cafe", customFault = null, running = false, timerInt = null, lastRun = null;
+
+function log(text, cls="sys") {
+  const c = $("console"); c.querySelector(".cursor")?.remove();
+  const d = document.createElement("div"); d.className = "l " + cls; d.textContent = text; c.appendChild(d);
+  const cur = document.createElement("div"); cur.className = "l cursor"; c.appendChild(cur);
+  c.scrollTop = c.scrollHeight;
+}
+function setStory(icon, who, text) { $("storyIcon").textContent = icon; $("storyWho").textContent = who; $("storyText").textContent = text; }
+function selectScenario(id) {
+  if (running) return;
+  selected = id; customFault = null; setBreak(false);
+  document.querySelectorAll(".scen").forEach(s => s.classList.toggle("sel", s.dataset.id === id));
+  const sc = scenarios.find(s => s.id === id);
+  if (sc) setStory(sc.icon, sc.business + " · Owner reports", sc.complaint);
+  else setStory("🎲", "Surprise problem", "Something random is broken in this network. Let's see if NetPulse can find it.");
+  resetNodes(); setFaultVisual(null); $("diagPanel").style.display = "none"; $("simStatus").textContent = "Ready when you are";
+}
+function setBreak(on) {
+  breakMode = on; $("breakBtn").classList.toggle("on", on); $("breakHint").style.display = on ? "" : "none";
+  $("map").classList.toggle("breaking", on); applyVisibility();
+  if (on) { document.querySelectorAll(".scen").forEach(s => s.classList.remove("sel")); selected = "custom"; resetNodes(); setFaultVisual(null);
+    setStory("✋", "Let someone break it", "Click any outlined part of the network to break it."); $("diagPanel").style.display = "none"; }
+}
+function onNodeClick(id) {
+  if (!breakMode || running || !breakable[id]) return;
+  customFault = breakable[id];
+  setFaultVisual(customFault); resetNodes(); markNode(id, "fail");
+  setStory("✋", "Someone broke the " + NODES[id].name, `Problem planted: ${faultLabels[customFault]}. NetPulse only hears "something's not working right." Press Start troubleshooting.`);
+}
+let faultLabels = {};
+
+async function runAgent() {
+  if (running) return;
+  if (selected === "custom" && !customFault) { log("Click a part of the network to break first.", "warn"); return; }
+  running = true; $("runBtn").disabled = true; $("diagPanel").style.display = "none"; $("resolved").style.display = "none"; $("fixBtn").style.display = "";
+  resetNodes(); $("console").innerHTML = "";
+  const breaking = breakMode;
+  if (breakMode) { breakMode = false; $("map").classList.remove("breaking"); $("breakBtn").classList.remove("on"); $("breakHint").style.display = "none"; }
+  const t0 = performance.now(); clearInterval(timerInt);
+  timerInt = setInterval(() => $("timer").textContent = ((performance.now() - t0)/1000).toFixed(1).padStart(4,"0") + "s", 100);
+  $("simStatus").innerHTML = '<span class="spinner"></span>Checking the network…';
+  log("Starting from the owner's laptop (192.168.1.23)");
+  log("Reading what the owner said and the list of devices…");
+  try {
+    const r = await api("/api/sim/run", {scenario: selected, fault: customFault});
+    lastRun = r;
+    if (r.mystery) setStory(r.icon, r.business + " · Owner reports", r.complaint);
+    setFaultVisual(r.fault); if (breaking) applyVisibility();
+    $("engineChip").textContent = r.engine.startsWith("AI") ? "AI assistant on" : "Offline mode";
+    log(`Using: ${r.engine}`);
+    await sleep(500);
+    for (const [i, st] of r.steps.entries()) {
+      if (st.thought) { log("💭 " + st.thought.replace(/\s+/g," "), "thought"); await sleep(600); }
+      const args = Object.values(st.input).map(v => JSON.stringify(v)).join(", ");
+      log(`[${i+1}] ${st.tool}(${args})`, "cmd");
+      await probe(st.node, st.status);
+      markNode(st.node, st.status);
+      log(`    ${st.status === "ok" ? "✓" : st.status === "warn" ? "!" : "✕"} ${st.summary}`, st.status);
+      await sleep(650);
+    }
+    $("n-"+r.root_node).classList.add("root");
+    clearInterval(timerInt);
+    log(`Found it: ${r.fault_label} (${NODES[r.root_node].name})`, "fail");
+    log(`${r.steps.length} checks in ${$("timer").textContent}`, "sys");
+    $("simStatus").innerHTML = `<span style="color:var(--fail);font-weight:600">Problem found: ${esc(r.fault_label)}</span>`;
+    $("diag").innerHTML = md(r.answer); $("diagPanel").style.display = "";
+    loadSimHistory();
+  } catch (e) { log("Agent error: " + e.message, "fail"); clearInterval(timerInt); $("simStatus").textContent = "● Error"; }
+  running = false; $("runBtn").disabled = false;
+}
+
+async function applyFix() {
+  if (!lastRun) return;
+  $("fixBtn").style.display = "none";
+  log("Applying the fix…", "cmd"); await sleep(700);
+  setFaultVisual(null); if (lastRun.fault === "rogue") { $("n-rogue").style.display = "none"; $("l-router-rogue").style.display = "none"; }
+  resetNodes();
+  log("Checking everything again…", "sys");
+  for (const id of ["router","isp","internet","dns","m365","payments","pos","pc"]) { markNode(id, "ok"); await sleep(140); }
+  log("Everything checks out. The network is back.", "win");
+  $("resolved").style.display = ""; $("resolved").textContent = `${lastRun.business} is back online`;
+  $("simStatus").innerHTML = '<span style="color:var(--ok);font-weight:600">Network healthy</span>';
+}
+
+async function loadSimHistory() {
+  const h = await api("/api/sim/history");
+  $("stRuns").textContent = h.stats.runs;
+  $("stFound").textContent = h.stats.runs ? Math.round(100 * h.stats.root_found / h.stats.runs) + "%" : "–";
+  $("stCalls").textContent = h.stats.runs ? h.stats.avg_tool_calls : "–";
+  $("simHistory").innerHTML = h.runs.slice(0, 6).map(r =>
+    `<tr><td><span class="dot" style="background:${r.root_found ? "var(--ok)" : "var(--warn)"}"></span>${esc(r.business)}</td><td style="color:var(--mute)">${esc(r.fault)}</td></tr>`).join("")
+    || `<tr><td class="meta">No runs yet</td></tr>`;
+}
+
+async function initLab() {
+  drawMap(); setFaultVisual(null); requestAnimationFrame(tick);
+  const s = await api("/api/sim/scenarios");
+  scenarios = s.scenarios; breakable = s.breakable; faultLabels = s.faults;
+  $("scenarios").innerHTML = scenarios.map(sc =>
+    `<div class="scen" data-id="${sc.id}"><div class="ic">${sc.icon}</div><div><b>${esc(sc.business)}</b><small>${esc(sc.complaint.slice(0, 62))}…</small></div></div>`).join("");
+  document.querySelectorAll(".scen").forEach(e => e.onclick = () => selectScenario(e.dataset.id));
+  $("breakBtn").onclick = () => !running && setBreak(!breakMode);
+  $("runBtn").onclick = runAgent; $("fixBtn").onclick = applyFix;
+  selectScenario("cafe"); applyVisibility(); loadSimHistory();
+}
+
+/* ======================= LIVE SCAN ======================= */
+let currentScan = null;
+async function loadFaults() {
+  const f = await api("/api/faults");
+  $("fault").innerHTML = Object.entries(f).map(([k,v]) => `<option value="${k}">${k === "none" ? "Real scan (no simulation)" : "Simulate: " + v}</option>`).join("");
+}
+function renderScan(s) {
+  currentScan = s;
+  $("result").innerHTML = `
+    <div class="overall"><span class="badge b-${s.overall}">${labelOf(s.overall)}</span>
+      ${s.simulated_fault ? `<span class="sim">DEMO: simulated ${esc(s.simulated_fault)} fault</span>` : ""}</div>
+    <div class="grid">${s.checks.map(c => `<div class="check ${c.status}"><b>${esc(c.name)}</b><small>${esc(c.summary)}</small></div>`).join("")}</div>
+    <div class="meta">Scan #${s.id} · ${esc(s.created_at.replace("T"," "))}</div>`;
+  $("local").innerHTML = `Host <b>${esc(s.local.hostname)}</b><br>IP <b>${esc(s.local.local_ip)}</b><br>Router <b>${esc(s.gateway || "not detected")}</b><br>OS ${esc(s.local.os)}`;
+  $("devices").innerHTML = s.devices.length
+    ? `<table><tr><th>IP</th><th>MAC</th></tr>${s.devices.slice(0,15).map(d => `<tr><td>${esc(d.ip)}</td><td>${esc(d.mac)}</td></tr>`).join("")}</table>`
+    : "No devices in this computer's ARP table yet.";
+}
+async function runScan() {
+  $("scanBtn").disabled = true; $("agentPanel").style.display = "none";
+  $("result").innerHTML = `<div class="empty"><span class="spinner"></span>Checking the router, internet, DNS and services…</div>`;
+  try { renderScan(await api("/api/scan", {fault: $("fault").value})); loadHistory(); await ask(null); }
+  catch (e) { $("result").innerHTML = `<div class="empty">Scan failed: ${esc(e.message)}</div>`; }
+  finally { $("scanBtn").disabled = false; }
+}
+async function ask(q) {
+  if (!currentScan) return;
+  if (q === undefined) { q = $("question").value.trim(); if (!q) return; }
+  $("agentPanel").style.display = "";
+  $("answer").innerHTML = `<span class="spinner"></span>Looking into it…`; $("tools").innerHTML = "";
+  try {
+    const r = await api("/api/diagnose", {scan_id: currentScan.id, question: q});
+    $("answer").innerHTML = md(r.answer);
+    $("tools").innerHTML = `<div>Engine: ${esc(r.engine)} · ${r.tools_used.length} follow-up tool call(s)</div>` +
+      r.tools_used.map(t => `<details><summary>🔧 ${esc(t.tool)}(${esc(JSON.stringify(t.input))})</summary><pre>${esc(JSON.stringify(t.output, null, 2))}</pre></details>`).join("");
+    $("question").value = "";
+  } catch (e) { $("answer").textContent = "Agent error: " + e.message; }
+}
+async function loadHistory() {
+  const h = await api("/api/history");
+  $("history").innerHTML = h.map(r => `<tr class="click" data-id="${r.id}"><td>#${r.id}</td><td>${esc(r.created_at.replace("T"," ").slice(5,16))}</td>
+    <td><span class="dot" style="background:${colorOf(r.overall_status)}"></span>${r.simulated_fault ? "demo: " + esc(r.simulated_fault) : labelOf(r.overall_status)}</td></tr>`).join("")
+    || `<tr><td class="meta">No scans yet</td></tr>`;
+  document.querySelectorAll("#history tr.click").forEach(tr => tr.onclick = async () => { renderScan(await api("/api/scan/" + tr.dataset.id)); $("agentPanel").style.display = "none"; });
+}
+$("scanBtn").onclick = runScan; $("askBtn").onclick = () => ask();
+$("question").onkeydown = e => { if (e.key === "Enter") ask(); };
+
+initLab(); loadFaults(); loadHistory();
+</script>
+</body>
+</html>
